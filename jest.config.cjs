@@ -18,6 +18,7 @@ module.exports = {
   collectCoverageFrom: [
     'src/utils/**/*.ts',
     'api/index.ts',
+    'shared/mockData.ts',
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'text-summary', 'lcov', 'html'],
