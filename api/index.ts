@@ -631,6 +631,15 @@ app.get('/api/templates/categories', (req, res) => {
   res.json(successResponse(categories));
 });
 
+app.get('/api/templates/popular', (req, res) => {
+  const { limit = 8 } = req.query;
+  const templates = [...BUILT_IN_TEMPLATES, ...customTemplates]
+    .sort((a, b) => b.usageCount - a.usageCount)
+    .slice(0, Number(limit));
+
+  res.json(successResponse(templates));
+});
+
 app.get('/api/templates/:id', (req, res) => {
   const template = getTemplateById(req.params.id) || customTemplates.find(t => t.id === req.params.id);
   if (!template) {
@@ -859,15 +868,6 @@ app.post('/api/templates/:id/use', (req, res) => {
   }, '模板加载成功'));
 });
 
-app.get('/api/templates/popular', (req, res) => {
-  const { limit = 8 } = req.query;
-  const templates = [...BUILT_IN_TEMPLATES, ...customTemplates]
-    .sort((a, b) => b.usageCount - a.usageCount)
-    .slice(0, Number(limit));
-
-  res.json(successResponse(templates));
-});
-
 app.post('/api/protein/calculate', async (req, res) => {
   const { sampleId, minOrfLength = 150, windowSize = 9, orfIds } = req.body;
 
@@ -920,6 +920,19 @@ app.post('/api/protein/calculate-sequence', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`GenomeLab API server running on http://localhost:${PORT}`);
-});
+// 导出 app 实例和工具函数供测试使用
+export { app, successResponse, errorResponse, paginate };
+
+// 测试用：重置自定义数据状态
+export function resetTestState() {
+  customTemplates.length = 0;
+  userFavorites.length = 0;
+  shareLinks.length = 0;
+}
+
+// 仅在直接运行时启动服务器（测试时不启动）
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`GenomeLab API server running on http://localhost:${PORT}`);
+  });
+}
