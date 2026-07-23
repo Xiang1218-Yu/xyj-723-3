@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "check": "tsc --noEmit",
-    "test": "node --test --import tsx tests/**/*.test.ts"
+    "test": "node --test --import tsx tests/**/*.test.ts",
+    "test:jest": "NODE_ENV=test jest --config jest.config.cjs",
+    "test:jest:coverage": "NODE_ENV=test jest --config jest.config.cjs --coverage"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -27,16 +29,25 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/react": "^16.3.2",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
+    "@types/jest": "^30.0.0",
     "@types/node": "^22.5.5",
     "@types/react": "^18.3.10",
     "@types/react-dom": "^18.3.0",
+    "@types/supertest": "^7.2.1",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
     "concurrently": "^9.0.1",
+    "identity-obj-proxy": "^3.0.0",
+    "jest": "^30.4.2",
+    "jest-environment-jsdom": "^30.4.1",
     "postcss": "^8.4.47",
+    "supertest": "^7.2.2",
     "tailwindcss": "^3.4.13",
+    "ts-jest": "^29.4.12",
     "tsx": "^4.19.1",
     "typescript": "^5.6.2",
     "vite": "^5.4.8"
