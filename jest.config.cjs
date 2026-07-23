@@ -33,15 +33,21 @@ module.exports = {
   },
   collectCoverage: false,
   coverageDirectory: 'coverage',
-  coverageReporters: ['text', 'text-summary', 'html', 'json'],
+  // 仅展示函数覆盖率，去除其他指标展示
+  coverageReporters: [['text', { skipFull: false }]],
   collectCoverageFrom: [
-    'src/utils/**/*.{ts,tsx}',
     'api/**/*.{ts,tsx}',
     'shared/**/*.{ts,tsx}',
-    'src/components/**/*.{ts,tsx}',
+    'src/utils/**/*.{ts,tsx}',
     '!src/**/*.d.ts',
     '!src/main.tsx',
   ],
+  // 覆盖率阈值配置 - 仅检查函数覆盖率
+  coverageThreshold: {
+    global: {
+      functions: 80,
+    },
+  },
   setupFiles: ['<rootDir>/tests/setup.ts'],
   testTimeout: 15000,
 };
