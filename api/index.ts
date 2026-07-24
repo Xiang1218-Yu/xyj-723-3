@@ -18,6 +18,11 @@ const app = express();
 const PORT = 3010;
 const FRONTEND_PORT = 5173;
 
+// 记录可变 MOCK 数据集的初始快照，供测试在每个用例前恢复，避免用例间状态泄漏。
+const INITIAL_PROJECTS = MOCK_PROJECTS.map(p => ({ ...p }));
+const INITIAL_ANALYSES = MOCK_ANALYSES.map(a => ({ ...a }));
+const INITIAL_REPORTS = MOCK_REPORTS.map(r => ({ ...r }));
+
 app.use(cors());
 app.use(express.json());
 
@@ -569,6 +574,20 @@ let shareLinks: ShareLink[] = [];
 const CURRENT_USER_ID = 'user_001';
 const CURRENT_USER_NAME = '当前用户';
 
+// 测试专用：将全部可变状态恢复到初始值，供测试的 beforeEach 调用，隔离各用例。
+export function __resetState() {
+  MOCK_PROJECTS.length = 0;
+  MOCK_PROJECTS.push(...INITIAL_PROJECTS.map(p => ({ ...p })));
+  MOCK_ANALYSES.length = 0;
+  MOCK_ANALYSES.push(...INITIAL_ANALYSES.map(a => ({ ...a })));
+  MOCK_REPORTS.length = 0;
+  MOCK_REPORTS.push(...INITIAL_REPORTS.map(r => ({ ...r })));
+  customTemplates = [];
+  userFavorites = [];
+  shareLinks = [];
+  lastCpgScanResult = null;
+}
+
 app.get('/api/templates', (req, res) => {
   const { category, search, isBuiltIn, isFavorite, sortBy = 'usageCount', sortOrder = 'desc', page = 1, pageSize = 20 } = req.query;
 
@@ -629,6 +648,15 @@ app.get('/api/templates/categories', (req, res) => {
     { id: 'custom', name: '自定义模板', count: customTemplates.length },
   ];
   res.json(successResponse(categories));
+});
+
+app.get('/api/templates/popular', (req, res) => {
+  const { limit = 8 } = req.query;
+  const templates = [...BUILT_IN_TEMPLATES, ...customTemplates]
+    .sort((a, b) => b.usageCount - a.usageCount)
+    .slice(0, Number(limit));
+
+  res.json(successResponse(templates));
 });
 
 app.get('/api/templates/:id', (req, res) => {
@@ -859,15 +887,6 @@ app.post('/api/templates/:id/use', (req, res) => {
   }, '模板加载成功'));
 });
 
-app.get('/api/templates/popular', (req, res) => {
-  const { limit = 8 } = req.query;
-  const templates = [...BUILT_IN_TEMPLATES, ...customTemplates]
-    .sort((a, b) => b.usageCount - a.usageCount)
-    .slice(0, Number(limit));
-
-  res.json(successResponse(templates));
-});
-
 app.post('/api/protein/calculate', async (req, res) => {
   const { sampleId, minOrfLength = 150, windowSize = 9, orfIds } = req.body;
 
@@ -920,6 +939,6 @@ app.post('/api/protein/calculate-sequence', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`GenomeLab API server running on http://localhost:${PORT}`);
-});
+// 导出 app 供测试通过 supertest 复用同一实例；HTTP 监听放在 api/server.ts 中，
+// 避免在测试环境导入时占用端口，也避免使用 import.meta 影响 CommonJS 下的编译。
+export { app, PORT };
