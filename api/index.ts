@@ -18,6 +18,11 @@ const app = express();
 const PORT = 3010;
 const FRONTEND_PORT = 5173;
 
+// 记录可变 MOCK 数据集的初始快照，供测试在每个用例前恢复，避免用例间状态泄漏。
+const INITIAL_PROJECTS = MOCK_PROJECTS.map(p => ({ ...p }));
+const INITIAL_ANALYSES = MOCK_ANALYSES.map(a => ({ ...a }));
+const INITIAL_REPORTS = MOCK_REPORTS.map(r => ({ ...r }));
+
 app.use(cors());
 app.use(express.json());
 
@@ -568,6 +573,20 @@ let userFavorites: UserFavorite[] = [];
 let shareLinks: ShareLink[] = [];
 const CURRENT_USER_ID = 'user_001';
 const CURRENT_USER_NAME = '当前用户';
+
+// 测试专用：将全部可变状态恢复到初始值，供测试的 beforeEach 调用，隔离各用例。
+export function __resetState() {
+  MOCK_PROJECTS.length = 0;
+  MOCK_PROJECTS.push(...INITIAL_PROJECTS.map(p => ({ ...p })));
+  MOCK_ANALYSES.length = 0;
+  MOCK_ANALYSES.push(...INITIAL_ANALYSES.map(a => ({ ...a })));
+  MOCK_REPORTS.length = 0;
+  MOCK_REPORTS.push(...INITIAL_REPORTS.map(r => ({ ...r })));
+  customTemplates = [];
+  userFavorites = [];
+  shareLinks = [];
+  lastCpgScanResult = null;
+}
 
 app.get('/api/templates', (req, res) => {
   const { category, search, isBuiltIn, isFavorite, sortBy = 'usageCount', sortOrder = 'desc', page = 1, pageSize = 20 } = req.query;

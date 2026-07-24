@@ -3,7 +3,7 @@
 - 测试框架：Jest 29 + ts-jest（TypeScript 直接编译）+ supertest（API 集成）
 - 运行命令：`npm test`（等价 `jest`）/ `npm run test:coverage`（带覆盖率）
 - 报告生成日期：2026-07-24
-- 结果总览：**测试套件 4 / 4 通过，用例 80 / 80 通过**
+- 结果总览：**测试套件 4 / 4 通过，用例 99 / 99 通过**
 
 ---
 
@@ -14,8 +14,8 @@
 | `tests/scenario1.vennOverlap.test.ts` | 场景1：变异比对 Venn 图重叠区域 + 多样本性能 | 8 | ✅ 全通过 |
 | `tests/scenario2.dagExport.test.ts` | 场景2：DAG 编辑器连线渲染 + 50 节点 SVG 导出 | 11 | ✅ 全通过 |
 | `tests/scenario3.versionDiff.test.ts` | 场景3：报告历史版本差异 / 参数变更对比 | 7 | ✅ 全通过 |
-| `tests/scenario4.api.test.ts` | 场景4：API 单元测试（函数覆盖率 ≥ 80%） | 54 | ✅ 全通过 |
-| **合计** | | **80** | **✅** |
+| `tests/scenario4.api.test.ts` | 场景4：API 单元测试（函数 & 分支覆盖率 ≥ 80%） | 73 | ✅ 全通过 |
+| **合计** | | **99** | **✅** |
 
 ---
 
@@ -26,16 +26,17 @@
 ```
 File               | % Stmts | % Branch | % Funcs | % Lines
 -------------------|---------|----------|---------|--------
-All files          |   91.88 |    81.22 |   87.19 |   93.64
- api/index.ts      |   89.36 |    78.97 |   84.14 |   91.77
+All files          |   96.50 |    91.95 |   96.66 |   97.97
+ api/index.ts      |   95.86 |    93.33 |   95.90 |   97.84
  src/utils         |   98.14 |    87.87 |  100.00 |   98.32
   dagExport.ts     |   95.83 |    90.00 |  100.00 |   96.87
   diffUtils.ts     |   98.87 |    87.23 |  100.00 |   98.61
   setOperations.ts |  100.00 |    88.88 |  100.00 |  100.00
 ```
 
-- **场景4 要求：API 函数覆盖率 ≥ 80% → 实际 `api/index.ts` 函数覆盖率 84.14%，达标。**
-- 已在 `jest.config.cjs` 中对 `./api/index.ts` 设置 `coverageThreshold.functions = 80`，低于阈值时 CI 会失败。
+- **场景4 要求：API 函数覆盖率 ≥ 80% → 实际 `api/index.ts` 函数覆盖率 95.90%，达标。**
+- **补充要求：API 分支覆盖率 ≥ 80% → 实际 `api/index.ts` 分支覆盖率 93.33%（由 78.97% 提升），达标。**
+- 已在 `jest.config.cjs` 中对 `./api/index.ts` 设置 `coverageThreshold.functions = 80` 与 `branches = 80`，低于阈值时 CI 会失败。
 
 ---
 
@@ -82,9 +83,10 @@ All files          |   91.88 |    81.22 |   87.19 |   93.64
 ## 五、工程改动说明
 
 1. **测试可注入**：将 `api/index.ts` 的 `app.listen` 拆分到新文件 `api/server.ts`，`index.ts` 仅 `export { app, PORT }`，测试通过 supertest 复用同一 app 实例，不占用端口。`package.json` 的 `dev/dev:api` 已相应指向 `api/server.ts`。
-2. **Jest 配置**：新增 `jest.config.cjs`（ts-jest、路径别名 `@/`、`@shared/`、ESM `.js` 后缀映射、覆盖率阈值）与 `tsconfig.test.json`。
-3. **新增依赖（devDependencies）**：`jest`、`ts-jest`、`@types/jest`、`supertest`、`@types/supertest`、`jest-environment-jsdom`。
-4. 全部测试代码均带中文注释，说明业务背景与断言意图。
+2. **Jest 配置**：新增 `jest.config.cjs`（ts-jest、路径别名 `@/`、`@shared/`、ESM `.js` 后缀映射、覆盖率阈值 `functions/branches = 80`）与 `tsconfig.test.json`。
+3. **测试状态隔离（修复状态泄漏）**：API 写操作会直接修改内存中的 `MOCK_PROJECTS` / `MOCK_ANALYSES` / `MOCK_REPORTS` 以及模板/收藏/分享/CpG 缓存等内部集合，用例间存在污染风险。为此在 `api/index.ts` 记录初始快照并导出测试专用的 `__resetState()`，测试通过 `beforeEach(() => __resetState())` 在每个用例前恢复初始状态；原先跨 `it` 共享变量（`customId`、`scanResult`）的用例已重构为在各自用例内自建数据，保证用例相互独立、可任意顺序执行。
+4. **新增依赖（devDependencies）**：`jest`、`ts-jest`、`@types/jest`、`supertest`、`@types/supertest`、`jest-environment-jsdom`。
+5. 全部测试代码均带中文注释，说明业务背景与断言意图。
 
 ---
 

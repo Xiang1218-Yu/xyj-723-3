@@ -30,10 +30,11 @@ module.exports = {
   ],
   coverageDirectory: '<rootDir>/coverage',
   coverageReporters: ['text', 'text-summary', 'html', 'json-summary', 'lcov'],
-  // 场景 4 要求：函数覆盖率需达到 80%
+  // 场景 4 要求：函数覆盖率需达到 80%；并将分支覆盖率也约束到 80% 以上
   coverageThreshold: {
     './api/index.ts': {
       functions: 80,
+      branches: 80,
     },
   },
   projects: [
